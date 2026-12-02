@@ -56,6 +56,20 @@ def window_change(df, anchor, buy_col, sell_col, window=WINDOW):
 
 
 PATHS_FILE = "event_paths.csv"
+DAILY_FILE = "daily_prices.csv"
+
+
+def compute_daily(sp_long, gold):
+    """Daily closing prices for the buy-and-hold growth race: S&P 500 from 1950, gold futures from 2001.
+    One row per S&P trading date; gold is left blank before its first date and carried forward
+    over the few dates when the S&P traded but gold didn't."""
+    df = pd.DataFrame({"SP500": sp_long["Close"]})
+    g = gold["Close"].reindex(df.index.union(gold.index)).ffill().reindex(df.index)
+    df["Gold"] = g.where(df.index >= gold.index[0])
+    df.index.name = "Date"
+    out = df.round(2).reset_index()
+    out["Date"] = out["Date"].dt.date
+    return out
 
 
 def compute_paths(sp_long, prices, window=WINDOW):
@@ -100,6 +114,22 @@ def build_paths(data_dir="data", download=None, progress=None):
     compute_paths(sp_long, prices.sort_index()).to_csv(data_dir / PATHS_FILE, index=False)
     step("Done", 1.0)
     return data_dir / PATHS_FILE
+
+
+def build_daily(data_dir="data", download=None, progress=None):
+    """Build only daily_prices.csv (for data/ folders made before this file existed)."""
+    download = download or _yahoo
+    step = progress or (lambda msg, frac: None)
+    data_dir = Path(data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    step("Downloading gold futures (GC=F), 2001–2026", 0.1)
+    gold = download("GC=F", "2001-01-01")
+    step("Downloading the S&P 500 (^GSPC), 1950–2026", 0.45)
+    sp_long = download("^GSPC", "1950-01-01")
+    step("Saving daily prices for the growth race", 0.85)
+    compute_daily(sp_long, gold).to_csv(data_dir / DAILY_FILE, index=False)
+    step("Done", 1.0)
+    return data_dir / DAILY_FILE
 
 
 def build(data_dir="data", download=None, progress=None):
@@ -209,8 +239,9 @@ def build(data_dir="data", download=None, progress=None):
     baseline.to_csv(data_dir / "sp_baseline_windows.csv", index=False)
     pd.Series(draws.mean(axis=1)).to_csv(data_dir / "resampled_means.csv", index=False, header=["Mean (%)"])
     compute_paths(sp_long, prices).to_csv(data_dir / PATHS_FILE, index=False)
+    compute_daily(sp_long, gold).to_csv(data_dir / DAILY_FILE, index=False)
     step("Done", 1.0)
-    return [data_dir / f for f in FILES] + [data_dir / PATHS_FILE]
+    return [data_dir / f for f in FILES] + [data_dir / PATHS_FILE, data_dir / DAILY_FILE]
 
 
 if __name__ == "__main__":
