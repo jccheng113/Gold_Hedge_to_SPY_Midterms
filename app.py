@@ -212,6 +212,7 @@ def load():
         return None, missing
     d = {k: pd.read_csv(DATA / f) for k, f in files.items()}
     d["paths"] = pd.read_csv(DATA / "event_paths.csv") if (DATA / "event_paths.csv").exists() else None
+    d["daily"] = pd.read_csv(DATA / "daily_prices.csv") if (DATA / "daily_prices.csv").exists() else None
     return d, []
 
 
@@ -308,10 +309,19 @@ elif d["paths"] is None:
         load.clear()
         d, _ = load()
         st.toast("Event window data added", icon="✅")
+if d["daily"] is None:
+    # Older data/ folders lack the daily prices used by the growth race; add them once.
+    from build_data import build_daily
+    err = run_builder(build_daily, "Adding daily prices for the growth race (one-time, about 20 seconds)")
+    if err is None:
+        load.clear()
+        d, _ = load()
+        st.toast("Daily prices added", icon="✅")
 
 sp, paired, paired_cc = d["sp"], d["paired"], d["paired_cc"]
 season, gold_season, baseline, resampled, paths = (d["season"], d["gold_season"], d["baseline"],
                                                    d["resampled"], d["paths"])
+daily = d.get("daily")
 YEAR_MIN, YEAR_MAX = int(sp["Year"].min()), int(sp["Year"].max())
 
 # Full-sample numbers used in the narrative (independent of filters)
@@ -456,6 +466,7 @@ def view_overview():
 
 EVENT_HTML = (Path(__file__).parent / "event_window.html").read_text(encoding="utf-8")
 BACKTEST_HTML = (Path(__file__).parent / "backtest.html").read_text(encoding="utf-8")
+GROWTH_HTML = (Path(__file__).parent / "growth.html").read_text(encoding="utf-8")
 
 
 def embed(template, payload, height):
@@ -559,6 +570,52 @@ def view_backtest():
             "    - *Not enough cycles:* fewer than 5.\n"
             "- **Caution:** with 100 possible entry/exit pairs, about 5 would pass p < 0.05 by chance alone, and the "
             "test is against zero rather than against ordinary non-election windows (see Statistical tests)."
+        )
+
+    st.markdown('<div style="height:18px"></div>', unsafe_allow_html=True)
+    view_growth(sorted(int(y) for y in sp.loc[sp["Year"].between(*yr), "Year"]))
+
+
+@st.cache_data
+def growth_payload(daily_df, years):
+    """Daily closes as compact arrays (day numbers since 1970, S&P, gold) covering the chosen midterms,
+    with room for up to 36 months before and 12 months after each Election Day."""
+    from build_data import election_tuesday
+    elections = {int(y): election_tuesday(int(y)) for y in years}
+    lo = min(elections.values()) - pd.DateOffset(months=37)
+    hi = max(elections.values()) + pd.DateOffset(months=13)
+    df = daily_df.assign(Date=pd.to_datetime(daily_df["Date"]))
+    df = df[(df["Date"] >= lo) & (df["Date"] <= hi)]
+    t = ((df["Date"] - pd.Timestamp("1970-01-01")).dt.days).astype(int).tolist()
+    g = [None if pd.isna(x) else round(float(x), 2) for x in df["Gold"]]
+    default = 2022 if 2022 in elections else max(elections)
+    return {"t": t, "p": [round(float(x), 2) for x in df["SP500"]], "g": g, "years": sorted(elections),
+            "elections": {str(y): e.strftime("%Y-%m-%d") for y, e in elections.items()}, "defaultYear": default}
+
+
+def view_growth(years):
+    section("Buy-and-hold growth race",
+            "Choose a midterm, how many months before Election Day you buy, and when you sell. Press <b>Play growth</b> "
+            "to watch the same starting amount grow day by day in the S&amp;P 500, gold, a high-yield savings account "
+            "and a regular savings account.")
+    if daily is None:
+        state_card("empty", "🕒", "Daily prices aren't available yet",
+                   "They're added automatically when the app can reach Yahoo Finance. Refresh to try again.")
+        return
+    embed(GROWTH_HTML, growth_payload(daily, tuple(int(y) for y in years)), 800)
+    with st.expander("How the growth race works"):
+        st.markdown(
+            "- **Buy:** at the close on the last trading day on or before the date that many calendar months before "
+            "Election Day (1 to 36 months).\n"
+            "- **Sell:** at the close on Election Day (or the last trading day before it if markets were closed), or "
+            "1, 3, 6 or 12 calendar months later. Prices end Nov 19, 2026, so later sales in 2026 stop there.\n"
+            "- **S&P 500 and gold:** price changes only, with no dividends, fees, taxes or futures roll costs. Gold "
+            "futures prices start in January 2001, so earlier buy dates show the S&P and savings lines only.\n"
+            "- **Savings accounts:** a fixed annual yield (APY), 4.00% and 0.03% by default, compounded daily over "
+            "calendar days. These are today's typical rates applied to every era, not the rates banks actually paid "
+            "at the time; edit them to test other rates.\n"
+            "- **One cycle at a time:** a single midterm is an anecdote, not evidence. See Statistical tests for what "
+            "holds across all of them."
         )
 
 

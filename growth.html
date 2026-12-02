@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0B0D10; --panel: #111318; --panel-2: #161A20; --line: #1F232B; --line-2: #2A2F38;
+  --text: #E6E8EB; --muted: #8A8F98; --faint: #5C626C; --accent: #7C8CFF;
+  --gold: #F59E0B; --spx: #38BDF8; --hysa: #34D399; --sav: #A1A7B3; --up: #10B981; --down: #F43F5E;
+  --ease: cubic-bezier(.2,.8,.2,1); --fast: 150ms; --med: 220ms;
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px rgba(124,140,255,.6);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; font-size: 13px; }
+button, input { font: inherit; color: inherit; }
+.wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+
+/* controls */
+.controls { display: grid; grid-template-columns: 150px minmax(0,1.15fr) minmax(0,1.2fr) 250px; gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+.ctl { background: var(--panel); padding: 10px 12px; min-width: 0; }
+.glabel { color: var(--faint); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+.money { display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg);
+         transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+.money:focus-within { box-shadow: var(--ring); border-color: var(--accent); }
+.money span { color: var(--muted); padding: 0 0 0 10px; white-space: nowrap; }
+.money span.sfx { padding: 0 10px 0 0; }
+.money input { flex: 1; min-width: 0; width: 100%; background: transparent; border: none; outline: none; padding: 7px 10px 7px 4px; font-size: 15px; font-weight: 600; }
+.row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg); }
+.stepper:focus-within { box-shadow: var(--ring); border-color: var(--accent); }
+.stepper button { border: none; background: none; color: var(--muted); width: 26px; height: 32px; cursor: pointer; font-size: 15px; border-radius: 6px;
+                  transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+.stepper button:hover { color: var(--text); background: var(--panel-2); }
+.stepper input { width: 34px; text-align: center; background: transparent; border: none; outline: none; font-size: 15px; font-weight: 600; padding: 6px 0; }
+.stepper .u { color: var(--muted); font-size: 12px; padding-right: 8px; }
+.pill { border: 1px solid var(--line-2); background: transparent; color: var(--muted); padding: 4px 9px; border-radius: 8px;
+        cursor: pointer; font-size: 12px; font-weight: 500; white-space: nowrap;
+        transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.pill:hover { color: var(--text); border-color: #3A404B; background: var(--panel-2); }
+.pill:active { transform: scale(.98); }
+.pill[aria-pressed="true"] { color: var(--text); background: #1C2028; border-color: var(--accent); }
+.pill:focus-visible, .btn:focus-visible, input[type=range]:focus-visible, .plot:focus-visible { outline: none; box-shadow: var(--ring); }
+.pill.nogold { border-style: dashed; }
+.years .note { margin-left: 4px; }
+.rates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.money.sm input { font-size: 13px; padding: 6px 2px 6px 4px; text-align: right; min-width: 44px; }
+.money.sm span { font-size: 11.5px; padding-left: 8px; }
+.money.sm span.sfx { padding: 0 8px 0 1px; }
+.years { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.years .glabel { margin: 0 4px 0 0; }
+
+/* badges */
+.badges { display: grid; grid-template-columns: 150px repeat(4, minmax(0,1fr)); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+.badge { background: var(--panel); padding: 10px 12px; min-width: 0; transition: opacity var(--med) var(--ease); }
+.badge .k { color: var(--muted); font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.badge .v { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin-top: 3px; white-space: nowrap; }
+.badge .s { color: var(--faint); font-size: 11px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge.lead .v::after { content: "Leading"; font-size: 10px; font-weight: 600; color: #0B0D10; background: var(--up); border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: 3px; letter-spacing: 0; }
+.badge.off { opacity: .45; }
+.up { color: var(--up); } .down { color: var(--down); }
+.dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
+.dot.spx { background: var(--spx); } .dot.gold { background: var(--gold); } .dot.hysa { background: var(--hysa); } .dot.sav { background: var(--sav); }
+
+/* plot */
+.plotwrap { position: relative; padding: 4px 8px 0; }
+.plot { display: block; width: 100%; height: 360px; outline: none; cursor: crosshair; touch-action: none; }
+.grid line { stroke: var(--line); } .axis text { fill: var(--muted); font-size: 11px; }
+.base { stroke: #3A404B; stroke-dasharray: 4 4; }
+.ln { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.ln.spx { stroke: var(--spx); } .ln.gold { stroke: var(--gold); } .ln.hysa { stroke: var(--hysa); } .ln.sav { stroke: var(--sav); stroke-dasharray: 5 4; stroke-width: 1.8; }
+.ghost { fill: none; stroke-width: 1.2; opacity: .14; }
+.ghost.spx { stroke: var(--spx); } .ghost.gold { stroke: var(--gold); } .ghost.hysa { stroke: var(--hysa); } .ghost.sav { stroke: var(--sav); }
+.end circle { stroke: var(--panel); stroke-width: 2; }
+.end text { font-size: 11.5px; font-weight: 600; }
+.end .halo { fill: var(--panel); stroke: none; }
+.marker line { stroke: #5C626C; stroke-dasharray: 3 4; stroke-width: 1.2; transition: stroke var(--med) var(--ease); }
+.marker text { fill: var(--muted); font-size: 11px; font-weight: 500; }
+.marker.live line { stroke: var(--text); stroke-dasharray: none; stroke-width: 2; filter: drop-shadow(0 0 6px rgba(230,232,235,.55)); }
+.marker.live text { fill: var(--text); font-weight: 700; }
+.cross line { stroke: #8A8F98; stroke-width: 1; stroke-dasharray: 2 3; }
+.cross circle { stroke: var(--panel); stroke-width: 1.5; }
+.empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: var(--muted); text-align: center; padding: 0 40px; background: var(--panel); }
+.empty.show { display: flex; }
+.empty b { color: var(--text); font-size: 14px; }
+
+/* tooltip */
+.tip { position: absolute; top: 12px; width: 236px; pointer-events: none; opacity: 0; transform: translateY(4px);
+       background: #161A20; border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px;
+       box-shadow: 0 12px 32px rgba(0,0,0,.45); transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); z-index: 5; }
+.tip.show { opacity: 1; transform: none; }
+.tip .h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.tip .h b { font-size: 13px; } .tip .h span { color: var(--muted); font-size: 11px; }
+.tip table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tip td { padding: 3px 0; border-top: 1px solid var(--line); text-align: right; }
+.tip td:first-child { text-align: left; color: var(--muted); }
+.tip td.g { width: 64px; font-size: 11px; }
+
+/* scrubber */
+.scrubber { display: flex; align-items: center; gap: 12px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); background: #1C2028; color: var(--text);
+       padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12.5px; white-space: nowrap;
+       transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+.btn:hover { transform: translateY(-1px); border-color: #3A404B; background: #222731; }
+.btn:active { transform: scale(.98); transition-duration: 80ms; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #0B0D10; min-width: 124px; justify-content: center; }
+.btn.primary:hover { background: #909DFF; }
+.btn[disabled] { opacity: .4; pointer-events: none; }
+.track { flex: 1; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; border-radius: 8px; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 100%), var(--line-2) var(--p, 100%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line-2); }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+  background: var(--text); border: 3px solid var(--accent); transition: transform var(--fast) var(--ease); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); }
+input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.18); }
+.ticks { display: flex; justify-content: space-between; color: var(--faint); font-size: 10.5px; padding: 0 2px; margin-top: 2px; }
+.daylbl { min-width: 92px; text-align: right; font-weight: 700; font-size: 13.5px; }
+.speed { display: flex; gap: 4px; }
+
+/* summary */
+.summary { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; padding: 10px 12px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.summary b { color: var(--text); }
+.rank { display: inline-flex; align-items: center; gap: 6px; }
+.rank .pos { color: var(--faint); font-weight: 600; }
+.note { color: var(--faint); font-size: 11.5px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) { .controls { grid-template-columns: 1fr 1fr; } .badges { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="controls">
+    <div class="ctl">
+      <label class="glabel" for="inv">Investment</label>
+      <label class="money"><span>$</span><input id="inv" inputmode="numeric" value="10,000" aria-label="Investment in dollars"></label>
+    </div>
+    <div class="ctl">
+      <span class="glabel" id="buyLbl">Buy this many months before</span>
+      <div class="row">
+        <div class="stepper" role="group" aria-labelledby="buyLbl">
+          <button id="mMinus" aria-label="One month fewer">−</button>
+          <input id="months" inputmode="numeric" value="6" aria-label="Months before Election Day">
+          <span class="u">mo</span>
+          <button id="mPlus" aria-label="One month more">+</button>
+        </div>
+        <div class="row" id="mPresets"></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="glabel">Sell</span>
+      <div class="row" id="sellPills" role="group" aria-label="When to sell"></div>
+    </div>
+    <div class="ctl">
+      <span class="glabel">Savings rates (APY)</span>
+      <div class="rates">
+        <label class="money sm" title="High-yield savings account"><span>HYSA</span><input id="rHysa" inputmode="decimal" value="4.00" aria-label="High-yield savings rate, percent per year"><span class="sfx">%</span></label>
+        <label class="money sm" title="Regular savings account"><span>Savings</span><input id="rSav" inputmode="decimal" value="0.03" aria-label="Regular savings rate, percent per year"><span class="sfx">%</span></label>
+      </div>
+    </div>
+  </div>
+  <div class="years" role="group" aria-label="Midterm year"><span class="glabel">Midterm</span><span id="yearPills" style="display:contents"></span></div>
+
+  <div class="badges" aria-live="polite">
+    <div class="badge"><div class="k" id="dayK">Day</div><div class="v" id="dayV">—</div><div class="s" id="dayS"></div></div>
+    <div class="badge" id="b-spx"><div class="k"><span class="dot spx"></span>S&amp;P 500</div><div class="v">—</div><div class="s"></div></div>
+    <div class="badge" id="b-gold"><div class="k"><span class="dot gold"></span>Gold</div><div class="v">—</div><div class="s"></div></div>
+    <div class="badge" id="b-hysa"><div class="k"><span class="dot hysa"></span>High-yield savings</div><div class="v">—</div><div class="s"></div></div>
+    <div class="badge" id="b-sav"><div class="k"><span class="dot sav"></span>Regular savings</div><div class="v">—</div><div class="s"></div></div>
+  </div>
+
+  <div class="plotwrap">
+    <svg class="plot" id="plot" tabindex="0" role="img" aria-label="Value of the investment over time for each option"></svg>
+    <div class="tip" id="tip"></div>
+    <div class="empty" id="empty"><b id="emptyT"></b><span id="emptyS"></span></div>
+  </div>
+
+  <div class="scrubber">
+    <button class="btn primary" id="play" aria-label="Play">▶&nbsp; Play growth</button>
+    <div class="track">
+      <input type="range" id="scrub" min="0" max="1" value="1" aria-label="Day in the holding period">
+      <div class="ticks"><span id="t0"></span><span id="t1"></span></div>
+    </div>
+    <div class="speed" role="group" aria-label="Playback speed" id="speed"></div>
+    <div class="daylbl" id="daylbl"></div>
+  </div>
+  <div class="summary" id="summary"></div>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const DAY = 86400000;
+const SERIES = [
+  { key: "spx",  name: "S&P 500" },
+  { key: "gold", name: "Gold" },
+  { key: "hysa", name: "High-yield savings" },
+  { key: "sav",  name: "Regular savings" },
+];
+const COLORS = { spx: "#38BDF8", gold: "#F59E0B", hysa: "#34D399", sav: "#A1A7B3" };
+const SELLS = [[0, "Election Day"], [1, "+1 mo"], [3, "+3 mo"], [6, "+6 mo"], [12, "+12 mo"]];
+const PRESETS = [1, 3, 6, 12, 24];
+const MAX_MONTHS = 36;
+
+const S = { inv: 10000, months: 6, after: 0, year: D.defaultYear, rH: 4, rS: 0.03, idx: 0, speed: 1, playing: false };
+let W = null;          // current computed window
+let hoverI = null;
+
+const fmtD = t => new Date(t * DAY).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const fmtShort = t => { const d = new Date(t * DAY); return d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) + " '" + String(d.getUTCFullYear()).slice(2); };
+const money = v => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: v >= 1e5 ? 0 : 0 });
+const money2 = v => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signed = v => (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const pct = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2) + "%";
+
+function toDay(iso) { const [y, m, d] = iso.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY); }
+function addMonths(day, n) {
+  const d = new Date(day * DAY), y = d.getUTCFullYear(), m = d.getUTCMonth() + n, dd = d.getUTCDate();
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Math.round(Date.UTC(y, m, Math.min(dd, last)) / DAY);
+}
+// index of the last trading date on or before day (−1 if none)
+function idxOnOrBefore(day) {
+  let lo = 0, hi = D.t.length - 1, ans = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (D.t[mid] <= day) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  return ans;
+}
+
+function compute() {
+  const e = toDay(D.elections[S.year]);
+  const buyTarget = addMonths(e, -S.months);
+  if (buyTarget < D.t[0]) {
+    return { err: ["No S&P 500 data that early", `Our prices start ${fmtD(D.t[0])}. Try fewer months before ${S.year}.`] };
+  }
+  const b = idxOnOrBefore(buyTarget);
+  let sellTarget = S.after === 0 ? e : addMonths(e, S.after);
+  let capped = false;
+  if (sellTarget > D.t[D.t.length - 1]) { sellTarget = D.t[D.t.length - 1]; capped = true; }
+  const s = idxOnOrBefore(sellTarget);
+  if (s <= b) return { err: ["Holding period too short", "Pick a later sell date."] };
+  const goldOK = D.g[b] != null;
+  const ei = idxOnOrBefore(e);  // last trading day on or before Election Day
+  const n = s - b + 1, t0 = D.t[b];
+  const v = { spx: [], gold: goldOK ? [] : null, hysa: [], sav: [] }, t = [];
+  for (let i = b; i <= s; i++) {
+    t.push(D.t[i]);
+    const yrs = (D.t[i] - t0) / 365;
+    v.spx.push(S.inv * D.p[i] / D.p[b]);
+    if (goldOK) v.gold.push(D.g[i] != null ? S.inv * D.g[i] / D.g[b] : v.gold[v.gold.length - 1]);
+    v.hysa.push(S.inv * Math.pow(1 + S.rH / 100, yrs));
+    v.sav.push(S.inv * Math.pow(1 + S.rS / 100, yrs));
+  }
+  let lo = Infinity, hi = -Infinity;
+  for (const k in v) if (v[k]) for (const x of v[k]) { if (x < lo) lo = x; if (x > hi) hi = x; }
+  return { n, t, v, goldOK, eAt: ei - b, eDay: e, capped, lo, hi };
+}
+
+/* ---------- chart ---------- */
+const svg = $("plot"), NS = "http://www.w3.org/2000/svg";
+const PAD = { l: 64, r: 104, t: 22, b: 30 };
+let X, Y, G = {};
+
+function el(tag, attrs, parent) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+function niceStep(range, target) { const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+
+function draw() {
+  svg.innerHTML = ""; G = {};
+  if (!W || W.err) return;
+  const w = svg.clientWidth || 800, h = svg.clientHeight || 360;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const pad = (W.hi - W.lo) * 0.08 || S.inv * 0.02;
+  const lo = W.lo - pad, hi = W.hi + pad;
+  X = i => PAD.l + (w - PAD.l - PAD.r) * (W.t[i] - W.t[0]) / Math.max(1, W.t[W.n - 1] - W.t[0]);
+  Y = v => PAD.t + (h - PAD.t - PAD.b) * (1 - (v - lo) / (hi - lo));
+
+  const grid = el("g", { class: "grid" }, svg), axis = el("g", { class: "axis" }, svg);
+  const step = niceStep(hi - lo, 5);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    el("line", { x1: PAD.l, x2: w - PAD.r + 8, y1: Y(v), y2: Y(v) }, grid);
+    const tx = el("text", { x: PAD.l - 8, y: Y(v) + 4, "text-anchor": "end" }, axis);
+    tx.textContent = "$" + (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + "M" : Math.round(v).toLocaleString("en-US"));
+  }
+  // x ticks: about 6 dates
+  const nt = Math.min(6, W.n - 1);
+  for (let k = 0; k <= nt; k++) {
+    const i = Math.round(k * (W.n - 1) / nt);
+    const tx = el("text", { x: X(i), y: h - 8, "text-anchor": k === 0 ? "start" : k === nt ? "end" : "middle" }, axis);
+    tx.textContent = fmtShort(W.t[i]);
+  }
+  el("line", { class: "base", x1: PAD.l, x2: w - PAD.r + 8, y1: Y(S.inv), y2: Y(S.inv) }, svg);
+
+  // Election Day marker
+  if (W.eAt >= 0 && W.eAt < W.n) {
+    G.mark = el("g", { class: "marker" }, svg);
+    const x = X(W.eAt);
+    el("line", { x1: x, x2: x, y1: PAD.t - 6, y2: h - PAD.b }, G.mark);
+    const tt = el("text", { x: x, y: PAD.t - 9, "text-anchor": W.eAt > W.n * 0.85 ? "end" : "middle" }, G.mark);
+    tt.textContent = "Election Day";
+  }
+  // full-path ghosts + live lines
+  G.lines = {};
+  for (const s of SERIES) {
+    if (!W.v[s.key]) continue;
+    el("path", { class: "ghost " + s.key, d: pathTo(s.key, W.n - 1) }, svg);
+  }
+  for (const s of [...SERIES].reverse()) {
+    if (!W.v[s.key]) continue;
+    G.lines[s.key] = el("path", { class: "ln " + s.key }, svg);
+  }
+  G.end = el("g", { class: "end" }, svg);
+  G.cross = el("g", { class: "cross", style: "display:none" }, svg);
+  el("line", { y1: PAD.t, y2: h - PAD.b }, G.cross);
+  for (const s of SERIES) if (W.v[s.key]) el("circle", { r: 4, fill: COLORS[s.key], "data-k": s.key }, G.cross);
+  G.h = h; G.w = w;
+  update();
+}
+
+function pathTo(key, upto) {
+  const v = W.v[key]; let d = "";
+  // thin long series so paths stay light (max ~900 points)
+  const stepI = Math.max(1, Math.floor(W.n / 900));
+  for (let i = 0; i <= upto; i += stepI) d += (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v[i]).toFixed(1);
+  if (upto % stepI) d += "L" + X(upto).toFixed(1) + "," + Y(v[upto]).toFixed(1);
+  return d;
+}
+
+function update() {
+  if (!W || W.err) return;
+  const i = S.idx;
+  for (const k in G.lines) G.lines[k].setAttribute("d", pathTo(k, i));
+  if (G.mark) G.mark.classList.toggle("live", i >= W.eAt);
+  // end dots with value labels, de-overlapped
+  G.end.innerHTML = "";
+  const labs = SERIES.filter(s => W.v[s.key]).map(s => ({ k: s.key, y: Y(W.v[s.key][i]), v: W.v[s.key][i] }));
+  labs.sort((a, b) => a.y - b.y);
+  for (let j = 1; j < labs.length; j++) if (labs[j].y - labs[j - 1].y < 15) labs[j].ly = (labs[j - 1].ly ?? labs[j - 1].y) + 15;
+  for (const L of labs) {
+    L.ly = L.ly ?? L.y;
+    const x = X(i);
+    el("circle", { cx: x, cy: L.y, r: 4.5, fill: COLORS[L.k] }, G.end);
+    const tx = el("text", { x: x + 9, y: L.ly + 4, fill: COLORS[L.k] }, G.end);
+    tx.textContent = money(L.v);
+  }
+  // badges
+  const leadVal = Math.max(...SERIES.filter(s => W.v[s.key]).map(s => W.v[s.key][i]));
+  for (const s of SERIES) {
+    const b = $("b-" + s.key), v = W.v[s.key];
+    b.classList.toggle("off", !v);
+    if (!v) { b.querySelector(".v").textContent = "—"; b.querySelector(".s").textContent = "No gold prices before Jan 2001"; b.classList.remove("lead"); continue; }
+    const val = v[i], gain = val - S.inv, r = gain / S.inv * 100;
+    b.querySelector(".v").textContent = money(val);
+    const sEl = b.querySelector(".s");
+    sEl.innerHTML = `<span class="${gain >= 0 ? "up" : "down"}">${signed(gain)} · ${pct(r)}</span>`;
+    b.classList.toggle("lead", i > 0 && val === leadVal);
+  }
+  const daysIn = W.t[i] - W.t[0];
+  $("dayV").textContent = fmtD(W.t[i]);
+  const toE = W.eDay - W.t[i];
+  const dd = n => n + (n === 1 ? " day" : " days");
+  $("dayS").textContent = toE > 0 ? `${dd(toE)} to the vote` : toE === 0 ? "Election Day" : `${dd(-toE)} after the vote`;
+  $("dayK").textContent = `Day ${daysIn} of ${W.t[W.n - 1] - W.t[0]}`;
+  const sc = $("scrub"); sc.value = i; sc.style.setProperty("--p", (i / Math.max(1, W.n - 1) * 100) + "%");
+  $("daylbl").textContent = fmtShort(W.t[i]);
+  renderTip();
+}
+
+function summary() {
+  const sm = $("summary");
+  if (!W || W.err) { sm.innerHTML = ""; return; }
+  const last = W.n - 1;
+  const rows = SERIES.filter(s => W.v[s.key]).map(s => ({ s, v: W.v[s.key][last] })).sort((a, b) => b.v - a.v);
+  const yrs = (W.t[last] - W.t[0]) / 365.25;
+  let h = `<span>Bought <b>${fmtD(W.t[0])}</b> → sold <b>${fmtD(W.t[last])}</b> (${yrs >= 1 ? yrs.toFixed(1) + " years" : Math.round(yrs * 12) + " months"})</span>`;
+  h += rows.map((r, j) => `<span class="rank"><span class="pos">${j + 1}.</span><span class="dot ${r.s.key}"></span>${r.s.name} <b>${money(r.v)}</b></span>`).join("");
+  const notes = [];
+  if (!W.goldOK) notes.push("Gold prices start Jan 2001, so gold is left out for this buy date.");
+  if (W.capped) notes.push(`Prices end ${fmtD(D.t[D.t.length - 1])}, so the sale is on that date.`);
+  if (notes.length) h += `<span class="note">${notes.join(" ")}</span>`;
+  sm.innerHTML = h;
+}
+
+/* ---------- hover ---------- */
+function nearest(px) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < W.n; i++) { const d = Math.abs(X(i) - px); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+function renderTip() {
+  const tip = $("tip");
+  if (hoverI == null || !W || W.err) { tip.classList.remove("show"); G.cross && (G.cross.style.display = "none"); return; }
+  const i = hoverI, x = X(i);
+  G.cross.style.display = "";
+  G.cross.querySelector("line").setAttribute("x1", x); G.cross.querySelector("line").setAttribute("x2", x);
+  G.cross.querySelectorAll("circle").forEach(c => { c.setAttribute("cx", x); c.setAttribute("cy", Y(W.v[c.dataset.k][i])); });
+  const toE = W.eDay - W.t[i];
+  let rows = SERIES.filter(s => W.v[s.key]).map(s => ({ s, v: W.v[s.key][i] })).sort((a, b) => b.v - a.v)
+    .map(r => { const g = r.v - S.inv; return `<tr><td><span class="dot ${r.s.key}"></span> ${r.s.name}</td><td><b>${money2(r.v)}</b></td><td class="g ${g >= 0 ? "up" : "down"}">${pct(g / S.inv * 100)}</td></tr>`; }).join("");
+  tip.innerHTML = `<div class="h"><b>${fmtD(W.t[i])}</b><span>${toE > 0 ? "T−" + toE + "d" : toE === 0 ? "Election Day" : "T+" + (-toE) + "d"}</span></div><table>${rows}</table>`;
+  const wrapW = svg.parentElement.clientWidth;
+  const sx = x * (svg.getBoundingClientRect().width / G.w);
+  tip.style.left = (sx + 260 > wrapW ? sx - 250 : sx + 18) + "px";
+  tip.classList.add("show");
+}
+svg.addEventListener("pointermove", ev => {
+  if (!W || W.err) return;
+  const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (G.w / r.width);
+  if (px < PAD.l - 10 || px > G.w - PAD.r + 10) { hoverI = null; } else hoverI = Math.min(nearest(px), S.idx);
+  renderTip();
+});
+svg.addEventListener("pointerleave", () => { hoverI = null; renderTip(); });
+svg.addEventListener("keydown", ev => {
+  if (!W || W.err) return;
+  const step = ev.shiftKey ? 20 : 1;
+  if (ev.key === "ArrowRight") { stop(); S.idx = Math.min(W.n - 1, S.idx + step); update(); ev.preventDefault(); }
+  if (ev.key === "ArrowLeft") { stop(); S.idx = Math.max(0, S.idx - step); update(); ev.preventDefault(); }
+  if (ev.key === " ") { toggle(); ev.preventDefault(); }
+});
+
+/* ---------- playback ---------- */
+let raf = null, startT = 0, startIdx = 0;
+function duration() { return Math.min(10000, Math.max(3500, W.n * 18)) / S.speed; }
+function frame(now) {
+  if (!startT) startT = now;
+  // the full holding period takes duration() ms; resuming mid-way plays only the rest
+  const perIdx = duration() / Math.max(1, W.n - 1);
+  S.idx = Math.min(W.n - 1, startIdx + Math.floor((now - startT) / perIdx));
+  update();
+  if (S.idx < W.n - 1) raf = requestAnimationFrame(frame); else { stop(); }
+}
+function play() {
+  if (!W || W.err) return;
+  if (S.idx >= W.n - 1) S.idx = 0;
+  S.playing = true; startT = 0; startIdx = S.idx; hoverI = null;
+  raf = requestAnimationFrame(frame); playBtn();
+}
+function stop() { if (raf) cancelAnimationFrame(raf); raf = null; S.playing = false; playBtn(); }
+function toggle() { S.playing ? stop() : play(); }
+function playBtn() {
+  const b = $("play");
+  if (S.playing) { b.innerHTML = "❚❚&nbsp; Pause"; b.setAttribute("aria-label", "Pause"); }
+  else if (W && !W.err && S.idx >= W.n - 1) { b.innerHTML = "↺&nbsp; Replay"; b.setAttribute("aria-label", "Replay"); }
+  else { b.innerHTML = "▶&nbsp; Play growth"; b.setAttribute("aria-label", "Play"); }
+}
+$("play").addEventListener("click", toggle);
+$("scrub").addEventListener("input", e => { stop(); S.idx = +e.target.value; update(); playBtn(); });
+
+/* ---------- controls ---------- */
+function pills(container, items, isOn, onPick, clsFn) {
+  container.innerHTML = "";
+  for (const it of items) {
+    const b = document.createElement("button");
+    b.className = "pill" + (clsFn ? clsFn(it) : ""); b.textContent = it[1];
+    if (clsFn && clsFn(it)) b.title = "No gold prices this early: S&P 500 and savings only";
+    b.setAttribute("aria-pressed", isOn(it));
+    b.addEventListener("click", () => onPick(it));
+    container.appendChild(b);
+  }
+}
+function controls() {
+  pills($("mPresets"), PRESETS.map(m => [m, m + " mo"]), it => it[0] === S.months, it => { S.months = it[0]; $("months").value = it[0]; recompute(true); });
+  pills($("sellPills"), SELLS, it => it[0] === S.after, it => { S.after = it[0]; recompute(true); });
+  pills($("yearPills"), D.years.map(y => [y, String(y)]), it => it[0] === S.year, it => { S.year = it[0]; recompute(true); },
+        it => it[0] < 2002 ? " nogold" : "");
+  const n = document.createElement("span"); n.className = "note"; n.textContent = "Dashed: no gold prices yet";
+  $("yearPills").appendChild(n);
+}
+function recompute(autoplay) {
+  stop();
+  W = compute();
+  controls();
+  const em = $("empty");
+  if (W.err) {
+    em.classList.add("show"); $("emptyT").textContent = W.err[0]; $("emptyS").textContent = W.err[1];
+    svg.innerHTML = ""; $("summary").innerHTML = ""; $("play").disabled = true;
+    for (const s of SERIES) { const b = $("b-" + s.key); b.querySelector(".v").textContent = "—"; b.querySelector(".s").textContent = ""; b.classList.remove("lead"); }
+    $("dayV").textContent = "—"; $("dayS").textContent = ""; $("t0").textContent = ""; $("t1").textContent = "";
+    return;
+  }
+  em.classList.remove("show"); $("play").disabled = false;
+  const sc = $("scrub"); sc.max = W.n - 1;
+  $("t0").textContent = "Buy · " + fmtShort(W.t[0]); $("t1").textContent = "Sell · " + fmtShort(W.t[W.n - 1]);
+  S.idx = autoplay ? 0 : W.n - 1;
+  draw(); summary(); playBtn();
+  if (autoplay) play();
+}
+$("inv").addEventListener("input", () => { const n = +$("inv").value.replace(/[^0-9.]/g, ""); if (n > 0) { S.inv = Math.min(1e9, n); const keep = S.idx; W = compute(); if (!W.err) { S.idx = Math.min(keep, W.n - 1); draw(); summary(); } } });
+$("inv").addEventListener("blur", () => { $("inv").value = S.inv.toLocaleString("en-US"); });
+function setMonths(m) { m = Math.max(1, Math.min(MAX_MONTHS, Math.round(m) || 1)); S.months = m; $("months").value = m; recompute(false); }
+$("months").addEventListener("change", e => setMonths(+e.target.value));
+$("months").addEventListener("keydown", e => { if (e.key === "ArrowUp") { setMonths(S.months + 1); e.preventDefault(); } if (e.key === "ArrowDown") { setMonths(S.months - 1); e.preventDefault(); } });
+$("mMinus").addEventListener("click", () => setMonths(S.months - 1));
+$("mPlus").addEventListener("click", () => setMonths(S.months + 1));
+function rate(id, key) {
+  $(id).addEventListener("input", () => { const v = parseFloat($(id).value); if (v >= 0 && v <= 50) { S[key] = v; const keep = S.idx; W = compute(); if (!W.err) { S.idx = Math.min(keep, W.n - 1); draw(); summary(); } } });
+  $(id).addEventListener("blur", () => { $(id).value = S[key].toFixed(2); });
+}
+rate("rHysa", "rH"); rate("rSav", "rS");
+const sp = $("speed");
+for (const v of [1, 2, 4]) {
+  const b = document.createElement("button"); b.className = "pill"; b.textContent = v + "×";
+  b.setAttribute("aria-pressed", v === 1); b.setAttribute("aria-label", "Speed " + v + "×");
+  b.addEventListener("click", () => { S.speed = v; sp.querySelectorAll(".pill").forEach(p => p.setAttribute("aria-pressed", p === b)); if (S.playing) { stop(); play(); } });
+  sp.appendChild(b);
+}
+new ResizeObserver(() => { if (W && !W.err) draw(); }).observe(svg);
+recompute(false);
+</script>
+</body>
+</html>
