@@ -342,6 +342,7 @@ PAGES = {
     "Descriptive analytics": ":material/bar_chart: Descriptive analytics",
     "Statistical tests": ":material/functions: Statistical tests",
     "Backtest simulator": ":material/science: Backtest simulator",
+    "Growth race": ":material/trending_up: Growth race",
     "Explorer": ":material/tune: Explorer",
 }
 for k, v in {"page": "Overview", "yr": (YEAR_MIN, YEAR_MAX), "rule": "Close → open", "dir": "All",
@@ -554,7 +555,7 @@ def view_backtest():
     section("Backtest & thesis simulator",
             "Pick a starting amount, an entry day before the vote and an exit day after it, and a gold / S&amp;P split. "
             "Every number and the verdict update instantly for every midterm in the sidebar's year range.")
-    embed(BACKTEST_HTML, event_payload(p, years), 900)
+    embed(BACKTEST_HTML, event_payload(p, years), 720)
     with st.expander("How the simulator and the verdict work"):
         st.markdown(
             "- **Trade:** buy at the close on the entry day, sell at the close on the exit day, split between gold and "
@@ -571,9 +572,6 @@ def view_backtest():
             "- **Caution:** with 100 possible entry/exit pairs, about 5 would pass p < 0.05 by chance alone, and the "
             "test is against zero rather than against ordinary non-election windows (see Statistical tests)."
         )
-
-    st.markdown('<div style="height:18px"></div>', unsafe_allow_html=True)
-    view_growth(sorted(int(y) for y in sp.loc[sp["Year"].between(*yr), "Year"]))
 
 
 @st.cache_data
@@ -593,7 +591,11 @@ def growth_payload(daily_df, years):
             "elections": {str(y): e.strftime("%Y-%m-%d") for y, e in elections.items()}, "defaultYear": default}
 
 
-def view_growth(years):
+def view_growth():
+    years = sorted(int(y) for y in sp.loc[sp["Year"].between(*yr), "Year"])
+    if not years:
+        state_card("empty", "🔍", "No midterms in this range", "Widen the year range in the sidebar.")
+        return
     section("Buy-and-hold growth race",
             "Choose a midterm, how many months before Election Day you buy, and when you sell. Press <b>Play growth</b> "
             "to watch the same starting amount grow day by day in the S&amp;P 500, gold, a high-yield savings account "
@@ -848,7 +850,8 @@ def view_explorer():
 
 
 VIEWS = {"Overview": view_overview, "Event window": view_event_window, "Descriptive analytics": view_descriptive,
-         "Statistical tests": view_tests, "Backtest simulator": view_backtest, "Explorer": view_explorer}
+         "Statistical tests": view_tests, "Backtest simulator": view_backtest, "Growth race": view_growth,
+         "Explorer": view_explorer}
 slug = page.lower().replace(" ", "-")
 with st.container(key=f"view-{slug}"):
     VIEWS[page]()

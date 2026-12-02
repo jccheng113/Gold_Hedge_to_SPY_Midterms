@@ -23,8 +23,8 @@ Final project for Data and Programming for Analytics, UCI MSBA, Fall 2026.
 | `data/*.csv` | Result tables saved by the notebook (Step 27). The app reads only these and never re-downloads or recomputes the analysis |
 | `build_data.py` | Rebuilds the 7 result CSVs with the notebook's exact steps if `data/` is empty |
 | `event_window.html` | Interactive T−10 → T+10 chart (play mode, crosshair card, year toggles, cycle filters); runs in the browser |
-| `backtest.html` | Backtest & thesis simulator: investment, entry/exit day, gold/S&P allocation, payout, win/loss, max drawdown and a verdict badge; runs in the browser |
-| `growth.html` | Buy-and-hold growth race (Backtest view): S&P 500 vs gold vs a 4% high-yield savings account vs a 0.03% savings account, bought N months before a midterm, with play, scrubber and hover; reads `data/daily_prices.csv` |
+| `backtest.html` | Backtest & thesis simulator: investment, entry/exit day, gold/S&P allocation, payout by midterm, win/loss, max drawdown and a verdict badge; runs in the browser |
+| `growth.html` | Buy-and-hold growth race (its own Growth race tab): S&P 500 vs gold vs a 4% high-yield savings account vs a 0.03% savings account, bought N months before a midterm, with play, scrubber and hover; reads `data/daily_prices.csv` |
 | `cycle_context.csv` | Cycle labels per midterm: House majority flip and NBER recession. Edit to change the filters (2026's House flip is left blank) |
 | `requirements.txt` | Python packages for the app |
 

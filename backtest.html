@@ -105,8 +105,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 .tick { animation: tick var(--med) var(--ease); }
 @keyframes tick { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 
-.charts { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
-@media (max-width: 1100px) { .charts { grid-template-columns: 1fr; } }
+.charts { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .chart { padding: 10px 12px 8px; position: relative; min-width: 0; }
 .chart .ct { font-weight: 600; font-size: 12.5px; display: flex; justify-content: space-between; align-items: baseline; }
 .chart .ct span { color: var(--faint); font-weight: 500; font-size: 11px; }
@@ -115,8 +114,6 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 .zero { stroke: #3A404B; }
 .bar { cursor: pointer; transition: opacity var(--fast) var(--ease), y var(--med) var(--ease), height var(--med) var(--ease); outline: none; }
 svg.hovering .bar { opacity: .35; } svg.hovering .bar.hot { opacity: 1; }
-.band { fill: rgba(124,140,255,.14); transition: d var(--med) var(--ease); }
-.medline { fill: none; stroke: var(--accent); stroke-width: 2.4; }
 .avgline { stroke: var(--muted); stroke-dasharray: 4 4; }
 .ed line { stroke: #5C626C; stroke-dasharray: 3 4; } .ed text { fill: var(--muted); font-size: 10.5px; }
 .tip { position: absolute; pointer-events: none; opacity: 0; transform: translateY(4px); background: #161A20; border: 1px solid var(--line-2);
@@ -190,12 +187,6 @@ svg.hovering .bar { opacity: .35; } svg.hovering .bar.hot { opacity: 1; }
         <div class="ct">Payout by midterm <span id="c1s"></span></div>
         <svg id="bars" class="plot" tabindex="0" role="img" aria-label="Payout for each midterm. Use arrow keys to move between years."></svg>
         <div class="tip" id="tip1"></div>
-      </div>
-      <div class="card chart">
-        <div class="ct">Portfolio value through the window <span>median · range across cycles</span></div>
-        
-        <svg id="growth" role="img" aria-label="Median portfolio value with the range across cycles"></svg>
-        <div class="tip" id="tip2"></div>
       </div>
     </div>
     <div class="card warn"><b>Read with care:</b> there are 100 possible entry/exit pairs, so at the 5% level about 5 would look
@@ -355,44 +346,6 @@ function drawBars(res) {   // line chart: payout per midterm vs cash baselines
   svg.onblur = hide;
 }
 
-function drawGrowth(res) {
-  const svg = $("growth"), W = svg.clientWidth || 400, H = svg.clientHeight || 230, M = { l: 56, r: 12, t: 10, b: 22 };
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
-  if (!res.length) return;
-  const days = []; for (let o = S.entry; o <= S.exit; o++) days.push(o);
-  const stats = days.map((o) => { const vs = res.map((r) => (r.path.find((p) => p[0] === o) || [])[1]).filter((x) => x != null);
-    return vs.length ? { o, lo: Math.min(...vs) * S.inv, hi: Math.max(...vs) * S.inv, med: median(vs) * S.inv } : null; }).filter(Boolean);
-  let lo = Math.min(S.inv, ...stats.map((s) => s.lo)), hi = Math.max(S.inv, ...stats.map((s) => s.hi)); const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
-  const x = (o) => M.l + (days.length === 1 ? 0 : (o - S.entry) / (S.exit - S.entry)) * (W - M.l - M.r);
-  const y = (v) => M.t + (hi - v) / (hi - lo) * (H - M.t - M.b);
-  const g = el("g", { class: "grid axis" }, svg);
-  niceTicks(lo, hi).forEach((t) => { el("line", { x1: M.l, x2: W - M.r, y1: y(t), y2: y(t) }, g);
-    el("text", { x: M.l - 6, y: y(t) + 3.5, "text-anchor": "end" }, g).textContent = "$" + usd0.format(Math.round(t)); });
-  el("line", { x1: M.l, x2: W - M.r, y1: y(S.inv), y2: y(S.inv), class: "zero" }, svg);
-  const every = Math.ceil(days.length / 7);
-  days.forEach((o, i) => { if (i % every === 0 || o === S.exit) el("text", { x: x(o), y: H - 6, "text-anchor": o === S.exit ? "end" : (i === 0 ? "start" : "middle") }, g).textContent = lbl(o); });
-  if (S.entry < 0 && S.exit > 0) { const ed = el("g", { class: "ed" }, svg);
-    el("line", { x1: x(0), x2: x(0), y1: M.t, y2: H - M.b }, ed); el("text", { x: x(0) + 4, y: M.t + 9 }, ed).textContent = "Election"; }
-  const top = stats.map((s, i) => (i ? "L" : "M") + x(s.o) + "," + y(s.hi)).join("");
-  const bot = [...stats].reverse().map((s) => "L" + x(s.o) + "," + y(s.lo)).join("");
-  el("path", { class: "band", d: top + bot + "Z" }, svg);
-  el("path", { class: "medline", d: stats.map((s, i) => (i ? "L" : "M") + x(s.o) + "," + y(s.med)).join("") }, svg);
-  const last = stats[stats.length - 1];
-  el("circle", { cx: x(last.o), cy: y(last.med), r: 4.5, fill: "var(--accent)", stroke: "var(--panel)", "stroke-width": 2 }, svg);
-  // hover readout
-  const hit = el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: "transparent" }, svg);
-  const cross = el("line", { y1: M.t, y2: H - M.b, stroke: "#8A8F98", "stroke-dasharray": "2 3", style: "display:none" }, svg);
-  hit.addEventListener("pointermove", (e) => {
-    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width);
-    const s = stats.reduce((b, c) => Math.abs(x(c.o) - px) < Math.abs(x(b.o) - px) ? c : b);
-    cross.setAttribute("x1", x(s.o)); cross.setAttribute("x2", x(s.o)); cross.style.display = "";
-    const t = $("tip2"); t.innerHTML = `<b>${lbl(s.o)}</b><div class="r"><span>Median</span><span>${usd(s.med, false)}</span></div>
-      <div class="r"><span>Best cycle</span><span>${usd(s.hi, false)}</span></div><div class="r"><span>Worst cycle</span><span>${usd(s.lo, false)}</span></div>`;
-    let left = (x(s.o) / W) * r.width + 22; if (left + 180 > r.width) left -= 210; t.style.left = left + "px"; t.style.top = "30px"; t.classList.add("show");
-  });
-  hit.addEventListener("pointerleave", () => { cross.style.display = "none"; $("tip2").classList.remove("show"); });
-}
-
 function render() {
   const ys = eligible(), res = ys.map(cycle), rs = res.map((r) => r.ret);
   const wg = S.gold, ws = 100 - wg;
@@ -417,7 +370,7 @@ function render() {
 
   if (!res.length) {
     ["kAvg", "kMed", "kWin", "kDD", "kBW"].forEach((k) => setV(k, "—", "", ""));
-    $("bars").innerHTML = ""; $("growth").innerHTML = "";
+    $("bars").innerHTML = "";
     $("why").innerHTML = "No midterms match these settings. Choose another cycle filter, widen the sidebar's year range, or lower the gold allocation.";
     return;
   }
@@ -428,7 +381,7 @@ function render() {
   setV("kWin", `${wins} / ${res.length - wins}`, "", `${(wins / res.length * 100).toFixed(0)}% gained`);
   setV("kDD", pct(Math.min(...mdds)), cls(Math.min(...mdds)), `${worstDD.year} · avg ${pct(mean(mdds), 1)}`);
   setV("kBW", `${best.year} ${pct(best.ret, 1)}`, cls(best.ret), `Worst ${worst.year} ${pct(worst.ret, 1)}`);
-  drawBars(res); drawGrowth(res);
+  drawBars(res);
 }
 
 // ---------- controls ----------
