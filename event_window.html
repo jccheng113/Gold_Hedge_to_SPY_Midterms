@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0B0D10; --panel: #111318; --panel-2: #161A20; --line: #1F232B; --line-2: #2A2F38;
+  --text: #E6E8EB; --muted: #8A8F98; --faint: #5C626C; --accent: #7C8CFF;
+  --gold: #F59E0B; --spx: #38BDF8; --up: #10B981; --down: #F43F5E;
+  --ease: cubic-bezier(.2,.8,.2,1); --fast: 150ms; --med: 220ms;
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px rgba(124,140,255,.6);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; font-size: 13px; }
+button { font: inherit; color: inherit; }
+.wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+
+/* toolbar */
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+       padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.glabel { color: var(--faint); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-right: 2px; }
+.pill { border: 1px solid var(--line-2); background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 8px;
+        cursor: pointer; font-size: 12px; font-weight: 500; white-space: nowrap;
+        transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.pill:hover { color: var(--text); border-color: #3A404B; background: var(--panel-2); }
+.pill:active { transform: scale(.98); }
+.pill:focus-visible, .chip:focus-visible, .btn:focus-visible, input[type=range]:focus-visible, .plot:focus-visible { outline: none; box-shadow: var(--ring); }
+.pill[aria-pressed="true"] { color: var(--text); background: #1C2028; border-color: #3A404B; }
+.pill .n { color: var(--faint); margin-left: 4px; }
+.pill[disabled] { opacity: .4; cursor: not-allowed; }
+
+/* live badges */
+.badges { display: grid; grid-template-columns: 110px repeat(4, minmax(0,1fr)); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+.badge { background: var(--panel); padding: 10px 12px; min-width: 0; }
+.badge .k { color: var(--muted); font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.badge .v { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin-top: 3px; white-space: nowrap; transition: color var(--fast) var(--ease); }
+.badge .s { color: var(--faint); font-size: 11px; margin-top: 2px; white-space: nowrap; }
+.up { color: var(--up); } .down { color: var(--down); }
+.dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
+.dot.spx { background: var(--spx); } .dot.gold { background: var(--gold); }
+.tick { animation: tick var(--med) var(--ease); }
+@keyframes tick { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+/* plot */
+.plotwrap { position: relative; padding: 4px 8px 0; }
+.plot { display: block; width: 100%; height: 360px; outline: none; cursor: crosshair; touch-action: none; }
+.grid line { stroke: var(--line); } .axis text { fill: var(--muted); font-size: 11px; }
+.zero { stroke: #3A404B; }
+.yr path { fill: none; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round;
+           transition: opacity var(--med) var(--ease), stroke-width var(--fast) var(--ease); }
+.yr .spx { stroke: var(--spx); opacity: .5; } .yr .gold { stroke: var(--gold); opacity: .5; }
+.yr { transition: opacity var(--med) var(--ease); }
+svg.isolating .yr { opacity: .15; } svg.isolating .yr.focus { opacity: 1; }
+svg.isolating .yr.focus path { opacity: 1; stroke-width: 2.6; }
+svg.isolating .avg { opacity: .15; }
+svg.focusavg .yr:not(.focus) path { stroke: #4A5160; opacity: .3; }
+svg.focusavg:not(.isolating) .avg { opacity: 1; }
+.avg path { fill: none; stroke-width: 3; transition: opacity var(--med) var(--ease); }
+.avg .halo { stroke: var(--panel); stroke-width: 6; }
+.avg .spx { stroke: var(--spx); } .avg .gold { stroke: var(--gold); }
+.election line { stroke: #5C626C; stroke-dasharray: 3 4; stroke-width: 1.2; transition: stroke var(--med) var(--ease), stroke-width var(--med) var(--ease); }
+.election text { fill: var(--muted); font-size: 11px; font-weight: 500; transition: fill var(--med) var(--ease); }
+.election.live line { stroke: var(--text); stroke-dasharray: none; stroke-width: 2; filter: drop-shadow(0 0 6px rgba(230,232,235,.55)); }
+.election.live text { fill: var(--text); font-weight: 700; }
+.scrub line { stroke: var(--accent); stroke-width: 1.5; }
+.scrub line, .scrub circle { transition: transform var(--med) var(--ease); }
+.scrub circle { stroke: var(--panel); stroke-width: 2; }
+.cross line { stroke: #8A8F98; stroke-width: 1; stroke-dasharray: 2 3; }
+.cross circle { stroke: var(--panel); stroke-width: 1.5; }
+.empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: var(--muted); }
+.empty.show { display: flex; animation: tick var(--med) var(--ease); }
+.empty b { color: var(--text); font-size: 14px; }
+
+/* tooltip card */
+.tip { position: absolute; top: 12px; width: 246px; pointer-events: none; opacity: 0; transform: translateY(4px);
+       background: #161A20; border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px;
+       box-shadow: 0 12px 32px rgba(0,0,0,.45); transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease); z-index: 5; }
+.tip.show { opacity: 1; transform: none; }
+.tip .h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.tip .h b { font-size: 14px; } .tip .h span { color: var(--muted); font-size: 11px; }
+.tip .cmp { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.tip .cmp div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 7px; }
+.tip .cmp .k { color: var(--muted); font-size: 10px; display: flex; align-items: center; gap: 4px; }
+.tip .cmp .v { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.tip table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.tip th { color: var(--faint); font-weight: 500; text-align: right; padding: 0 0 3px; }
+.tip th:first-child, .tip td:first-child { text-align: left; }
+.tip td { text-align: right; padding: 2px 0; border-top: 1px solid var(--line); }
+.tip .more { color: var(--faint); font-size: 11px; margin-top: 4px; }
+
+/* scrubber */
+.scrubber { display: flex; align-items: center; gap: 12px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); background: #1C2028; color: var(--text);
+       padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12.5px; white-space: nowrap;
+       transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+.btn:hover { transform: translateY(-1px); border-color: #3A404B; background: #222731; }
+.btn:active { transform: scale(.98); transition-duration: 80ms; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #0B0D10; min-width: 118px; justify-content: center; }
+.btn.primary:hover { background: #909DFF; }
+.track { flex: 1; position: relative; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; border-radius: 8px; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 100%), var(--line-2) var(--p, 100%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line-2); }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+  background: var(--text); border: 3px solid var(--accent); transition: transform var(--fast) var(--ease); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); }
+input[type=range]:hover::-webkit-slider-thumb, input[type=range]:active::-webkit-slider-thumb { transform: scale(1.18); }
+.ticks { display: flex; justify-content: space-between; color: var(--faint); font-size: 10.5px; padding: 0 2px; margin-top: 2px; }
+.ticks span.e { color: var(--muted); font-weight: 600; }
+.daylbl { min-width: 52px; text-align: right; font-weight: 700; font-size: 15px; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 12px; border-top: 1px solid var(--line); align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border-radius: 8px; border: 1px solid var(--line-2);
+        background: var(--panel); cursor: pointer; font-size: 12px; font-weight: 500;
+        transition: opacity var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.chip:hover { border-color: #4A5160; background: var(--panel-2); }
+.chip:active { transform: scale(.98); }
+.chip .box { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid #4A5160; display: grid; place-items: center; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+.chip[aria-pressed="true"] .box { background: var(--accent); border-color: var(--accent); }
+.chip[aria-pressed="true"] .box::after { content: ""; width: 6px; height: 3px; border-left: 1.5px solid #0B0D10; border-bottom: 1.5px solid #0B0D10; transform: rotate(-45deg) translate(0, -1px); }
+.chip[aria-pressed="false"] { opacity: .5; }
+.chip .val { color: var(--muted); font-size: 11px; min-width: 50px; text-align: right; }
+.chip .ctx { color: var(--faint); font-size: 10px; }
+.legend .sep { flex: 1; }
+.mini { border: none; background: none; color: var(--muted); cursor: pointer; padding: 3px 6px; border-radius: 6px; font-size: 12px; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+.mini:hover { color: var(--text); background: var(--panel-2); }
+.mini:focus-visible { outline: none; box-shadow: var(--ring); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="bar">
+    <div class="group" role="group" aria-label="Cycle context">
+      <span class="glabel">Cycle</span>
+      <span id="ctxPills" class="group"></span>
+    </div>
+    <div class="group">
+      <span class="glabel">Assets</span>
+      <button class="pill" data-asset="both" aria-pressed="true">Both</button>
+      <button class="pill" data-asset="spx" aria-pressed="false"><span class="dot spx"></span> S&amp;P 500</button>
+      <button class="pill" data-asset="gold" aria-pressed="false"><span class="dot gold"></span> Gold</button>
+      <button class="pill" id="avgBtn" aria-pressed="true" title="Show the average path across selected years">Average</button>
+      <button class="pill" id="focusBtn" aria-pressed="false" title="Gray out individual years so the gold and S&amp;P 500 averages stand out">Focus averages</button>
+    </div>
+  </div>
+
+  <div class="badges" aria-live="polite">
+    <div class="badge"><div class="k">Day</div><div class="v" id="bDay">T+10</div><div class="s" id="bDayS">After the vote</div></div>
+    <div class="badge"><div class="k"><span class="dot spx"></span>S&amp;P 500 avg</div><div class="v" id="bSpx">—</div><div class="s" id="bSpxS"></div></div>
+    <div class="badge"><div class="k"><span class="dot gold"></span>Gold avg</div><div class="v" id="bGold">—</div><div class="s" id="bGoldS"></div></div>
+    <div class="badge"><div class="k">Gold − S&amp;P spread</div><div class="v" id="bSpread">—</div><div class="s" id="bSpreadS"></div></div>
+    <div class="badge"><div class="k">Win rate (S&amp;P)</div><div class="v" id="bWin">—</div><div class="s" id="bWinS"></div></div>
+  </div>
+
+  <div class="plotwrap">
+    <svg class="plot" id="plot" tabindex="0" role="img" aria-label="Price paths from T−10 to T+10. Use left and right arrow keys to move the day, space to play."></svg>
+    <div class="tip" id="tip" role="status" aria-live="polite"></div>
+    <div class="empty" id="empty"><b>No midterms selected</b><span>Pick years below or choose another cycle filter.</span>
+      <button class="btn" id="selAllEmpty">Select all years</button></div>
+  </div>
+
+  <div class="scrubber">
+    <button class="btn primary" id="play" aria-label="Play rally from T−10 to T+10">▶ Play rally</button>
+    <div class="track">
+      <input type="range" id="day" min="-10" max="10" step="1" value="10" aria-label="Day relative to election">
+      <div class="ticks" aria-hidden="true" id="ticks"></div>
+    </div>
+    <div class="daylbl" id="dayLbl">T+10</div>
+  </div>
+
+  <div class="legend" id="legend" role="group" aria-label="Midterm years: click to toggle, hover to isolate"></div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const MINUS = "−";
+const $ = (id) => document.getElementById(id);
+const OFFS = Array.from({length: 21}, (_, i) => i - 10);
+const lbl = (o) => o === 0 ? "T" : "T" + (o > 0 ? "+" : MINUS) + Math.abs(o);
+const fmt = (v, unit = "%", d = 2) => (v == null || isNaN(v)) ? "—" : ((v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v).toFixed(d) + unit);
+const cls = (v) => (v == null || isNaN(v) || v === 0) ? "" : (v > 0 ? "up" : "down");
+const mean = (a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+
+const years = DATA.years;                       // all years in the sidebar range
+const P = DATA.paths;                           // P[year] = {spx: {off: val}, gold: {off: val} | null}
+const CTX = DATA.ctx;                           // CTX[year] = {flip: true|false|null, rec: true|false}
+const state = { day: DATA.startDay ?? 10, ctx: "all", asset: "both", avg: true,
+                selected: new Set(years.map(String)), hover: null, isolate: null, playing: false, timer: null, focus: false };
+
+const CTX_DEFS = [
+  ["all", "All midterms", () => true, "Every midterm in the sidebar's year range"],
+  ["flip", "Incumbent party lost House", (y) => CTX[y] && CTX[y].flip === true, "The House majority changed party; in each such year since 1950 the president's party lost it"],
+  ["noflip", "House held", (y) => CTX[y] && CTX[y].flip === false, "The House majority did not change party"],
+  ["rec", "Recession", (y) => CTX[y] && CTX[y].rec === true, "An NBER-dated recession was under way in the election month"],
+  ["norec", "No recession", (y) => CTX[y] && CTX[y].rec === false, "No NBER-dated recession in the election month"],
+];
+const inCtx = (y) => CTX_DEFS.find((c) => c[0] === state.ctx)[2](String(y));
+const visibleYears = () => years.filter((y) => inCtx(y) && state.selected.has(String(y)));
+const showSpx = () => state.asset !== "gold";
+const showGold = () => state.asset !== "spx";
+const val = (y, asset, o) => { const s = P[y] && P[y][asset]; return s && s[o] != null ? s[o] : null; };
+
+// ---------- stats for a day ----------
+function stats(o) {
+  const ys = visibleYears();
+  const spx = ys.map((y) => val(y, "spx", o)).filter((v) => v != null);
+  const gold = ys.map((y) => val(y, "gold", o)).filter((v) => v != null);
+  const pairs = ys.filter((y) => val(y, "spx", o) != null && val(y, "gold", o) != null)
+                  .map((y) => val(y, "gold", o) - val(y, "spx", o));
+  return { ys, spx: mean(spx), nSpx: spx.length, gold: mean(gold), nGold: gold.length, spread: mean(pairs), nPair: pairs.length,
+           win: spx.length ? spx.filter((v) => v > 0).length / spx.length * 100 : NaN, nWin: spx.filter((v) => v > 0).length };
+}
+
+// ---------- toolbar ----------
+function renderCtx() {
+  const box = $("ctxPills"); box.innerHTML = "";
+  CTX_DEFS.forEach(([key, label, test, help]) => {
+    const n = years.filter((y) => test(String(y))).length;
+    const b = document.createElement("button");
+    b.className = "pill"; b.title = help; b.setAttribute("aria-pressed", state.ctx === key);
+    b.innerHTML = `${label}<span class="n">${n}</span>`;
+    if (!n) b.disabled = true;
+    b.onclick = () => { state.ctx = key; renderCtx(); renderLegend(); draw(); };
+    box.appendChild(b);
+  });
+}
+document.querySelectorAll("[data-asset]").forEach((b) => b.onclick = () => {
+  state.asset = b.dataset.asset;
+  document.querySelectorAll("[data-asset]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  renderLegend(); draw();
+});
+$("avgBtn").onclick = () => {
+  state.avg = !state.avg; $("avgBtn").setAttribute("aria-pressed", state.avg);
+  if (!state.avg && state.focus) { state.focus = false; $("focusBtn").setAttribute("aria-pressed", false); }  // focus needs averages
+  draw();
+};
+$("focusBtn").onclick = () => {
+  state.focus = !state.focus; $("focusBtn").setAttribute("aria-pressed", state.focus);
+  if (state.focus && !state.avg) { state.avg = true; $("avgBtn").setAttribute("aria-pressed", true); }
+  draw();
+};
+
+// ---------- legend (year chips) ----------
+function renderLegend() {
+  const box = $("legend"); box.innerHTML = "";
+  const head = document.createElement("span"); head.className = "glabel"; head.textContent = "Years"; box.appendChild(head);
+  years.filter(inCtx).forEach((y) => {
+    const key = String(y), on = state.selected.has(key);
+    const asset = state.asset === "gold" ? "gold" : "spx";
+    const v = val(y, asset, state.day);
+    const c = CTX[key] || {};
+    const tags = [c.flip === true ? "flip" : "", c.rec === true ? "rec" : ""].filter(Boolean).join(" · ");
+    const b = document.createElement("button");
+    b.className = "chip"; b.dataset.year = key; b.setAttribute("aria-pressed", on);
+    b.title = `${y}: click to ${on ? "hide" : "show"}, hover to isolate`;
+    b.innerHTML = `<span class="box"></span>${y}<span class="val ${cls(v)}">${v == null ? "—" : fmt(v)}</span>` +
+                  (tags ? `<span class="ctx">${tags}</span>` : "");
+    b.onclick = () => { on ? state.selected.delete(key) : state.selected.add(key); renderLegend(); draw(); };
+    b.onmouseenter = b.onfocus = () => { if (state.selected.has(key)) { state.isolate = key; applyIsolate(); } };
+    b.onmouseleave = b.onblur = () => { state.isolate = null; applyIsolate(); };
+    box.appendChild(b);
+  });
+  const sep = document.createElement("span"); sep.className = "sep"; box.appendChild(sep);
+  [["All", () => years.forEach((y) => state.selected.add(String(y)))],
+   ["None", () => state.selected.clear()],
+   ["Invert", () => years.forEach((y) => { const k = String(y); state.selected.has(k) ? state.selected.delete(k) : state.selected.add(k); })]]
+    .forEach(([t, fn]) => { const m = document.createElement("button"); m.className = "mini"; m.textContent = t;
+      m.onclick = () => { fn(); renderLegend(); draw(); }; box.appendChild(m); });
+}
+function updateLegendValues() {
+  const asset = state.asset === "gold" ? "gold" : "spx";
+  document.querySelectorAll(".chip").forEach((b) => {
+    const v = val(b.dataset.year, asset, state.day); const el = b.querySelector(".val");
+    el.textContent = v == null ? "—" : fmt(v); el.className = "val " + cls(v);
+  });
+}
+
+// ---------- chart ----------
+const svg = $("plot"); const NS = "http://www.w3.org/2000/svg";
+const M = { l: 46, r: 14, t: 18, b: 26 };
+let W = 800, H = 360, x, y, yDomain = [-1, 1];
+const el = (tag, attrs = {}, parent = svg) => { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || 10 * mag;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out;
+}
+function linePath(series) {
+  let d = "", started = false;
+  OFFS.forEach((o) => { const v = series[o]; if (v == null) return;
+    d += (started ? "L" : "M") + x(o).toFixed(1) + "," + y(v).toFixed(1); started = true; });
+  return d;
+}
+
+function draw() {
+  W = svg.clientWidth || 800; H = svg.clientHeight || 360;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  svg.classList.toggle("focusavg", state.focus);
+  const ys = visibleYears();
+  $("empty").classList.toggle("show", ys.length === 0);
+
+  // y domain from everything visible
+  const vals = [];
+  ys.forEach((yy) => OFFS.forEach((o) => {
+    if (showSpx()) { const v = val(yy, "spx", o); if (v != null) vals.push(v); }
+    if (showGold()) { const v = val(yy, "gold", o); if (v != null) vals.push(v); } }));
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); if (!vals.length) { lo = -1; hi = 1; }
+  const pad = (hi - lo) * .08 || .5; yDomain = [lo - pad, hi + pad];
+  x = (o) => M.l + (o + 10) / 20 * (W - M.l - M.r);
+  y = (v) => M.t + (yDomain[1] - v) / (yDomain[1] - yDomain[0]) * (H - M.t - M.b);
+
+  const grid = el("g", { class: "grid axis" });
+  niceTicks(yDomain[0], yDomain[1]).forEach((t) => {
+    el("line", { x1: M.l, x2: W - M.r, y1: y(t), y2: y(t), class: t === 0 ? "zero" : "" }, grid);
+    const tx = el("text", { x: M.l - 8, y: y(t) + 4, "text-anchor": "end" }, grid); tx.textContent = (t > 0 ? "+" : t < 0 ? MINUS : "") + Math.abs(t) + "%";
+  });
+  OFFS.filter((o) => o % 2 === 0).forEach((o) => {
+    const tx = el("text", { x: x(o), y: H - 6, "text-anchor": "middle" }, grid); tx.textContent = lbl(o);
+  });
+
+  // election day marker
+  const ed = el("g", { class: "election" + (state.day === 0 ? " live" : ""), id: "edMarker" });
+  el("line", { x1: x(0), x2: x(0), y1: M.t, y2: H - M.b }, ed);
+  const et = el("text", { x: x(0) + 6, y: M.t + 10 }, ed); et.textContent = "Election Day";
+
+  // individual years
+  const yrs = el("g", { id: "years" });
+  ys.forEach((yy) => {
+    const g = el("g", { class: "yr", "data-year": yy }, yrs);
+    if (showSpx() && P[yy].spx) el("path", { class: "spx", d: linePath(P[yy].spx) }, g);
+    if (showGold() && P[yy].gold) el("path", { class: "gold", d: linePath(P[yy].gold) }, g);
+  });
+
+  // averages
+  if (state.avg && ys.length) {
+    const ag = el("g", { class: "avg" });
+    [["spx", showSpx()], ["gold", showGold()]].forEach(([a, on]) => {
+      if (!on) return;
+      const s = {}; OFFS.forEach((o) => { const v = ys.map((yy) => val(yy, a, o)).filter((v) => v != null); if (v.length) s[o] = mean(v); });
+      if (!Object.keys(s).length) return;
+      el("path", { class: "halo", d: linePath(s) }, ag); el("path", { class: a, d: linePath(s) }, ag);
+    });
+  }
+
+  // scrub cursor + crosshair layers
+  const sc = el("g", { class: "scrub", id: "scrub" });
+  el("line", { x1: 0, x2: 0, y1: M.t, y2: H - M.b }, sc);
+  el("g", { class: "cross", id: "cross", style: "display:none" });
+  applyIsolate(); placeScrub(); updateBadges();
+}
+
+function placeScrub() {
+  const sc = $("scrub"); if (!sc) return;
+  const line = sc.querySelector("line"); line.setAttribute("x1", x(state.day)); line.setAttribute("x2", x(state.day));
+  sc.querySelectorAll("circle").forEach((c) => c.remove());
+  if (state.avg) {
+    const ys = visibleYears();
+    [["spx", "var(--spx)", showSpx()], ["gold", "var(--gold)", showGold()]].forEach(([a, col, on]) => {
+      if (!on) return; const v = ys.map((yy) => val(yy, a, state.day)).filter((v) => v != null);
+      if (v.length) el("circle", { cx: x(state.day), cy: y(mean(v)), r: 5.5, fill: col }, sc);
+    });
+  }
+  const ed = $("edMarker"); if (ed) ed.setAttribute("class", "election" + (state.day === 0 ? " live" : ""));
+}
+
+function applyIsolate() {
+  svg.classList.toggle("isolating", !!state.isolate);
+  svg.querySelectorAll(".yr").forEach((g) => g.classList.toggle("focus", g.dataset.year === state.isolate));
+  const f = svg.querySelector(`.yr[data-year="${state.isolate}"]`); if (f) f.parentNode.appendChild(f);  // bring to front
+}
+
+// ---------- badges ----------
+function setBadge(id, text, c, sub) {
+  const e = $(id); if (e.textContent !== text) { e.textContent = text; e.classList.remove("tick"); void e.offsetWidth; e.classList.add("tick"); }
+  e.classList.remove("up", "down"); if (c) e.classList.add(c);
+  if (sub != null) $(id + "S").textContent = sub;
+}
+function updateBadges() {
+  const o = state.day, s = stats(o);
+  setBadge("bDay", lbl(o), "", o === 0 ? "Election Day" : o < 0 ? "Before the vote" : "After the vote");
+  setBadge("bSpx", fmt(s.spx), cls(s.spx), `${s.nSpx} midterms`);
+  setBadge("bGold", fmt(s.gold), cls(s.gold), s.nGold ? `${s.nGold} midterms` : "No gold years selected");
+  setBadge("bSpread", fmt(s.spread, " pts"), cls(s.spread), s.nPair ? `${s.nPair} shared years` : "Needs 2002–2026");
+  setBadge("bWin", isNaN(s.win) ? "—" : s.win.toFixed(0) + "%", "", s.nSpx ? `${s.nWin} of ${s.nSpx} above T${MINUS}10` : "");
+  $("dayLbl").textContent = lbl(o);
+  const r = $("day"); r.value = o; r.setAttribute("aria-valuetext", lbl(o)); r.style.setProperty("--p", ((o + 10) / 20 * 100) + "%");
+  updateLegendValues();
+}
+
+// ---------- crosshair + comparative card ----------
+function showCross(o, px) {
+  const cg = $("cross"); if (!cg) return; cg.style.display = ""; cg.innerHTML = "";
+  el("line", { x1: x(o), x2: x(o), y1: M.t, y2: H - M.b }, cg);
+  const ys = visibleYears(), rows = [];
+  ys.forEach((yy) => {
+    const vs = showSpx() ? val(yy, "spx", o) : null, vg = showGold() ? val(yy, "gold", o) : null;
+    const dim = state.isolate && state.isolate !== String(yy) ? .2 : 1;
+    const grayed = state.focus && state.isolate !== String(yy);
+    if (vs != null) el("circle", { cx: x(o), cy: y(vs), r: 3.2, fill: grayed ? "#4A5160" : "var(--spx)", opacity: dim }, cg);
+    if (vg != null) el("circle", { cx: x(o), cy: y(vg), r: 3.2, fill: grayed ? "#4A5160" : "var(--gold)", opacity: dim }, cg);
+    if (vs != null || vg != null) rows.push([yy, vs, vg]);
+  });
+  const s = stats(o);
+  const sortKey = (r) => (r[1] ?? r[2] ?? 0);
+  rows.sort((a, b) => sortKey(b) - sortKey(a));
+  const lim = 7, shown = state.isolate ? rows.filter((r) => String(r[0]) === state.isolate) : rows.slice(0, lim);
+  const tip = $("tip");
+  tip.innerHTML = `<div class="h"><b>${lbl(o)}</b><span>${o === 0 ? "Election Day · " : ""}S&amp;P ${s.nSpx} · Gold ${s.nGold}</span></div>
+    <div class="cmp">
+      <div><div class="k"><span class="dot gold"></span>Gold</div><div class="v ${cls(s.gold)}">${fmt(s.gold)}</div></div>
+      <div><div class="k"><span class="dot spx"></span>S&amp;P</div><div class="v ${cls(s.spx)}">${fmt(s.spx)}</div></div>
+      <div><div class="k">Spread</div><div class="v ${cls(s.spread)}">${fmt(s.spread, "")}</div></div>
+    </div>
+    <table><tr><th>Year</th><th>S&amp;P</th><th>Gold</th><th>Spread</th></tr>
+    ${shown.map((r) => `<tr><td>${r[0]}</td><td class="${cls(r[1])}">${fmt(r[1])}</td><td class="${cls(r[2])}">${fmt(r[2])}</td>
+      <td class="${cls(r[1] != null && r[2] != null ? r[2] - r[1] : null)}">${r[1] != null && r[2] != null ? fmt(r[2] - r[1], "") : "—"}</td></tr>`).join("")}
+    </table>${!state.isolate && rows.length > lim ? `<div class="more">+${rows.length - lim} more · sorted by S&amp;P</div>` : ""}`;
+  const wrapW = svg.clientWidth, left = px + 18 + 246 > wrapW ? px - 246 - 18 : px + 18;
+  tip.style.left = Math.max(8, left) + "px"; tip.classList.add("show");
+}
+function hideCross() { const cg = $("cross"); if (cg) cg.style.display = "none"; $("tip").classList.remove("show"); state.hover = null; }
+function offsetAt(clientX) {
+  const r = svg.getBoundingClientRect(), px = (clientX - r.left) * (W / r.width);
+  return [Math.max(-10, Math.min(10, Math.round((px - M.l) / (W - M.l - M.r) * 20 - 10))), clientX - r.left];
+}
+svg.addEventListener("pointermove", (e) => { const [o, px] = offsetAt(e.clientX); if (o !== state.hover) { state.hover = o; } showCross(o, px); });
+svg.addEventListener("pointerleave", hideCross);
+svg.addEventListener("pointerdown", (e) => { const [o] = offsetAt(e.clientX); stop(); setDay(o); });
+svg.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") { stop(); setDay(Math.max(-10, state.day - 1)); e.preventDefault(); }
+  if (e.key === "ArrowRight") { stop(); setDay(Math.min(10, state.day + 1)); e.preventDefault(); }
+  if (e.key === " ") { togglePlay(); e.preventDefault(); }
+});
+
+// ---------- scrubber + play ----------
+function setDay(o) { state.day = o; placeScrub(); updateBadges(); }
+$("day").addEventListener("input", (e) => { stop(); setDay(+e.target.value); });
+$("ticks").innerHTML = OFFS.filter((o) => o % 5 === 0).map((o) => `<span class="${o === 0 ? "e" : ""}">${o === 0 ? "Election" : lbl(o)}</span>`).join("");
+function playLabel() { $("play").textContent = state.playing ? "❚❚ Pause" : (state.day >= 10 ? "↺ Replay rally" : "▶ Play rally"); }
+function stop() { state.playing = false; clearInterval(state.timer); playLabel(); }
+function togglePlay() {
+  if (state.playing) return stop();
+  if (state.day >= 10) setDay(-10);
+  state.playing = true; playLabel();
+  state.timer = setInterval(() => { if (state.day >= 10) return stop(); setDay(state.day + 1); if (state.day >= 10) stop(); }, 380);
+}
+$("play").onclick = togglePlay;
+$("selAllEmpty").onclick = () => { state.ctx = "all"; years.forEach((y) => state.selected.add(String(y))); renderCtx(); renderLegend(); draw(); };
+
+new ResizeObserver(() => draw()).observe(svg);
+renderCtx(); renderLegend(); draw(); playLabel();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+Year,House flipped,Recession,Notes
+1950,No,No,
+1954,Yes,No,House majority R to D (president's party lost it); NBER recession ended May 1954
+1958,No,No,NBER recession ended Apr 1958
+1962,No,No,
+1966,No,No,
+1970,No,Yes,NBER recession Dec 1969 to Nov 1970
+1974,No,Yes,NBER recession Nov 1973 to Mar 1975
+1978,No,No,
+1982,No,Yes,NBER recession Jul 1981 to Nov 1982
+1986,No,No,
+1990,No,Yes,NBER recession Jul 1990 to Mar 1991
+1994,Yes,No,House majority D to R (president's party lost it)
+1998,No,No,
+2002,No,No,
+2006,Yes,No,House majority R to D (president's party lost it)
+2010,Yes,No,House majority D to R (president's party lost it)
+2014,No,No,
+2018,Yes,No,House majority R to D (president's party lost it)
+2022,Yes,No,House majority D to R (president's party lost it)
+2026,,No,House flip left blank: set Yes or No once the result is final. No NBER recession dated (latest NBER peak: Feb 2020)

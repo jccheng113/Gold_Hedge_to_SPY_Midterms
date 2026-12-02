@@ -1,0 +1,19 @@
+# Secrets: never commit these
+.env
+.env.*
+*.env
+.streamlit/secrets.toml
+.streamlit/credentials.toml
+secrets.toml
+credentials.json
+*.pem
+*.key
+service_account*.json
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
